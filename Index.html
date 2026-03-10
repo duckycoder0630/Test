@@ -1,0 +1,460 @@
+import { useState, useRef } from "react";
+
+const TEMPLATE = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{SHOW_TITLE}} — Netinima</title>
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="../show.css" />
+</head>
+<body class="page-enter">
+
+<div class="lightbox" id="lightbox" onclick="closeLB(event)">
+  <div class="lb-inner">
+    <button class="lb-close" onclick="closeLB()">✕ CLOSE</button>
+    <iframe id="lb-iframe" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+  </div>
+</div>
+
+<nav id="nav">
+  <a class="nav-logo" href="../index.html">NET<span>INIMA</span></a>
+  <ul class="nav-links">
+    <li><a href="../index.html">Home</a></li>
+    <li><a href="#">Series</a></li>
+    <li><a href="#">Films</a></li>
+    <li><a href="#">Shorts</a></li>
+    <li><a href="#">My List</a></li>
+  </ul>
+  <div class="nav-right">
+    <input class="nav-search" id="nav-search-input" type="text" placeholder="Search shows…" />
+    <div class="nav-avatar">🎮</div>
+  </div>
+</nav>
+
+<div class="show-hero">
+  <div class="show-hero-bg">
+    <img
+      src="https://img.youtube.com/vi/{{HERO_VIDEO_ID}}/maxresdefault.jpg"
+      onerror="this.style.display='none';this.nextElementSibling.style.display='block'"
+      alt="{{SHOW_TITLE}}"
+    />
+    <div class="fallback-bg {{FALLBACK_THEME}}" style="display:none;width:100%;height:100%;position:relative">
+      <span style="position:absolute;left:30%;bottom:20px;font-size:6rem;opacity:.28">{{EMOJI_1}}</span>
+      <span style="position:absolute;right:22%;bottom:20px;font-size:5rem;opacity:.18">{{EMOJI_2}}</span>
+    </div>
+  </div>
+  <div class="show-hero-overlay"></div>
+  <div class="show-hero-content">
+    <a class="show-back" href="../index.html">← Back to Netinima</a>
+    <div class="genre-row">
+      {{GENRE_TAGS}}
+    </div>
+    <h1 class="show-title">{{SHOW_TITLE}}</h1>
+    <div class="show-meta">
+      <span class="stars">{{STARS}}</span>
+      <span class="dot"></span>
+      <span>{{RATING}}/10</span>
+      <span class="dot"></span>
+      <span>{{YEAR}}</span>
+      <span class="dot"></span>
+      <span>{{SEASONS}}</span>
+      <span class="dot"></span>
+      <span>{{EPISODE_COUNT}} Episodes</span>
+      <span class="dot"></span>
+      <span>{{VIEWS}} views</span>
+    </div>
+    <p class="show-desc-short">{{SHORT_DESC}}</p>
+    <div class="show-btns">
+      <button class="btn btn-primary" onclick="playEp(0)">▶&nbsp; Play Episode 1</button>
+      <button class="btn btn-secondary" onclick="openLB('{{TRAILER_VIDEO_ID}}')">🎬&nbsp; Watch Trailer</button>
+    </div>
+  </div>
+</div>
+
+<div class="show-body">
+  <div class="player-section">
+    <div class="player-label">Now Playing — <span id="ep-name-lbl">{{EP1_TITLE}}</span></div>
+    <div class="player-wrap" id="player-wrap">
+      <div class="player-placeholder" onclick="playEp(0)">
+        <div class="big-play">▶</div>
+        <p>Click to play &nbsp;"{{EP1_TITLE}}"</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="show-layout">
+    <div>
+      <div class="trailer-section">
+        <h3>Official Trailer</h3>
+        <div class="trailer-wrap">
+          <div class="trailer-thumb" onclick="openLB('{{TRAILER_VIDEO_ID}}')">
+            <img
+              src="https://img.youtube.com/vi/{{TRAILER_VIDEO_ID}}/mqdefault.jpg"
+              onerror="this.style.display='none'"
+              alt="Trailer"
+            />
+            <div class="trailer-play">▶</div>
+            <div class="trailer-badge">▶ TRAILER</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="gallery-section">
+        <h3>Screenshots</h3>
+        <div class="gallery">
+          {{SCREENSHOTS}}
+        </div>
+      </div>
+
+      <div class="about-section">
+        <h3>About This Series</h3>
+        <div class="about-text">
+          {{ABOUT_PARAGRAPHS}}
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="ep-section">
+        <h3>Episodes</h3>
+        <div class="ep-list" id="ep-list">
+          {{EPISODE_LIST}}
+        </div>
+      </div>
+
+      <div class="sidebar-lbl">Series Info</div>
+      <table class="info-table">
+        <tr><td>Creator</td>    <td>{{CREATOR}}</td></tr>
+        <tr><td>Year</td>       <td>{{YEAR}}</td></tr>
+        <tr><td>Seasons</td>    <td>{{SEASONS}}</td></tr>
+        <tr><td>Episodes</td>   <td>{{EPISODE_COUNT}} Episodes</td></tr>
+        <tr><td>Runtime</td>    <td>{{RUNTIME}}</td></tr>
+        <tr><td>Rating</td>     <td><span style="color:var(--gold)">{{STARS}}</span> {{RATING}}/10</td></tr>
+        <tr><td>Views</td>      <td><span style="color:var(--green)">{{VIEWS}} views</span></td></tr>
+      </table>
+
+      <div class="sidebar-lbl">More Like This</div>
+      <div style="display:flex;flex-direction:column;gap:9px">
+        {{RELATED_SHOWS}}
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div>
+    <div class="footer-logo">NET<span>INIMA</span></div>
+    <p class="footer-tagline">The premier destination for Minecraft machinima. Stories built block by block, frame by frame.</p>
+  </div>
+  <div class="footer-col">
+    <h4>Browse</h4>
+    <a href="../index.html">Home</a>
+    <a href="#">All Series</a>
+    <a href="#">Top Rated</a>
+  </div>
+  <div class="footer-col">
+    <h4>Community</h4>
+    <a href="https://forms.gle/u8sR4SW6UH8DXyA67" target="_blank" rel="noopener">Submit Your Machinima</a>
+    <a href="#">Discord Server</a>
+    <a href="#">Awards</a>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2024 Netinima · Not affiliated with Mojang or Microsoft</p>
+    <p>Built in the Overworld ⛏</p>
+  </div>
+</footer>
+
+<script>
+const EPISODES = [
+  {{EPISODES_JS}}
+];
+
+function playEp(idx) {
+  const ep = EPISODES[idx]; if (!ep) return;
+  document.getElementById('player-wrap').innerHTML =
+    \`<iframe src="https://www.youtube.com/embed/\${ep.yt}?autoplay=1&rel=0"
+      allowfullscreen allow="autoplay; encrypted-media"></iframe>\`;
+  document.getElementById('ep-name-lbl').textContent = ep.title;
+  document.querySelectorAll('.ep-item').forEach((el, i) => el.classList.toggle('ep-active', i === idx));
+  document.getElementById('player-wrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function openLB(ytId) {
+  document.getElementById('lb-iframe').src = \`https://www.youtube.com/embed/\${ytId}?autoplay=1&rel=0\`;
+  document.getElementById('lightbox').classList.add('lb-open');
+}
+function closeLB(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('lightbox').classList.remove('lb-open');
+  document.getElementById('lb-iframe').src = '';
+}
+window.addEventListener('scroll', () => {
+  document.getElementById('nav').classList.toggle('scrolled', window.scrollY > 40);
+});
+<\/script>
+<script src="../search.js"><\/script>
+</body>
+</html>`;
+
+const FALLBACK_THEMES = ["t-night","t-cave","t-nether","t-end","t-ocean","t-village","t-desert","t-snow"];
+const STAR_OPTIONS = ["★","★★","★★★","★★★★","★★★★★"];
+
+const defaultEpisode = () => ({ title: "", dur: "00:00", yt: "" });
+const defaultScreenshot = () => ({ videoId: "", caption: "" });
+const defaultRelated = () => ({ href: "", videoId: "", title: "", meta: "" });
+
+export default function NetinimaFiller() {
+  const [tab, setTab] = useState("basic");
+  const [copied, setCopied] = useState(false);
+  const [generated, setGenerated] = useState("");
+
+  const [form, setForm] = useState({
+    showTitle: "",
+    heroVideoId: "",
+    fallbackTheme: "t-night",
+    emoji1: "⚔️",
+    emoji2: "🎬",
+    genres: "",
+    stars: "★★★★★",
+    rating: "9.0",
+    year: "2024",
+    seasons: "1 Season",
+    views: "1.5M",
+    shortDesc: "",
+    trailerVideoId: "",
+    creator: "",
+    runtime: "20 min avg",
+    aboutText: "",
+    episodes: [defaultEpisode(), defaultEpisode()],
+    screenshots: [defaultScreenshot(), defaultScreenshot()],
+    related: [defaultRelated()],
+  });
+
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const setEp = (i, k, v) => setForm(f => {
+    const eps = [...f.episodes]; eps[i] = { ...eps[i], [k]: v }; return { ...f, episodes: eps };
+  });
+  const setSs = (i, k, v) => setForm(f => {
+    const ss = [...f.screenshots]; ss[i] = { ...ss[i], [k]: v }; return { ...f, screenshots: ss };
+  });
+  const setRel = (i, k, v) => setForm(f => {
+    const r = [...f.related]; r[i] = { ...r[i], [k]: v }; return { ...f, related: r };
+  });
+
+  function generate() {
+    const { showTitle, heroVideoId, fallbackTheme, emoji1, emoji2, genres, stars, rating, year,
+      seasons, views, shortDesc, trailerVideoId, creator, runtime, aboutText, episodes, screenshots, related } = form;
+
+    const genreTags = genres.split(",").map(g => g.trim()).filter(Boolean)
+      .map(g => `      <span class="genre-tag">${g}</span>`).join("\n");
+
+    const aboutPs = aboutText.split("\n\n").filter(Boolean)
+      .map(p => `          <p>${p.trim()}</p>`).join("\n");
+
+    const screenshotsHtml = screenshots.filter(s => s.videoId || s.caption).map((s, i) => `
+          <div class="gallery-img">
+            <img
+              src="https://img.youtube.com/vi/${s.videoId}/mqdefault.jpg"
+              onerror="this.style.display='none'"
+              alt="Screenshot ${i+1}"
+              style="width:100%;height:100%;object-fit:cover;display:block"
+            />
+            <div class="gallery-img-lbl">${s.caption}</div>
+          </div>`).join("\n");
+
+    const episodeListHtml = episodes.map((ep, i) => `
+          <div class="ep-item${i===0?" ep-active":""}" id="epi-${i}" onclick="playEp(${i})">
+            <span class="ep-num">${String(i+1).padStart(2,"0")}</span>
+            <div class="ep-info">
+              <div class="ep-name">${ep.title || `Episode ${i+1}`}</div>
+              <div class="ep-dur">${ep.dur}</div>
+            </div>
+            <div class="ep-play">▶</div>
+          </div>`).join("\n");
+
+    const episodesJs = episodes.map((ep, i) =>
+      `  { n: ${i+1}, title: '${ep.title.replace(/'/g,"\\'")}', dur: '${ep.dur}', yt: '${ep.yt}' }`
+    ).join(",\n");
+
+    const relatedHtml = related.filter(r => r.title).length === 0
+      ? `        <p style="font-size:.8rem;color:var(--muted);font-weight:600">More shows coming soon.</p>`
+      : related.filter(r => r.title).map(r => `
+        <a class="related-item" href="../shows/${r.href}">
+          <div class="related-thumb">
+            <img
+              src="https://img.youtube.com/vi/${r.videoId}/mqdefault.jpg"
+              onerror="this.style.display='none'"
+              alt="${r.title}"
+            />
+          </div>
+          <div class="related-info">
+            <div class="related-title">${r.title}</div>
+            <div class="related-meta">${r.meta}</div>
+          </div>
+        </a>`).join("\n");
+
+    const ep1Title = episodes[0]?.title || "Episode 1";
+
+    let out = TEMPLATE
+      .replaceAll("{{SHOW_TITLE}}", showTitle)
+      .replaceAll("{{HERO_VIDEO_ID}}", heroVideoId)
+      .replaceAll("{{FALLBACK_THEME}}", fallbackTheme)
+      .replaceAll("{{EMOJI_1}}", emoji1)
+      .replaceAll("{{EMOJI_2}}", emoji2)
+      .replaceAll("{{GENRE_TAGS}}", genreTags)
+      .replaceAll("{{STARS}}", stars)
+      .replaceAll("{{RATING}}", rating)
+      .replaceAll("{{YEAR}}", year)
+      .replaceAll("{{SEASONS}}", seasons)
+      .replaceAll("{{EPISODE_COUNT}}", episodes.length)
+      .replaceAll("{{VIEWS}}", views)
+      .replaceAll("{{SHORT_DESC}}", shortDesc)
+      .replaceAll("{{TRAILER_VIDEO_ID}}", trailerVideoId)
+      .replaceAll("{{EP1_TITLE}}", ep1Title)
+      .replaceAll("{{CREATOR}}", creator)
+      .replaceAll("{{RUNTIME}}", runtime)
+      .replaceAll("{{ABOUT_PARAGRAPHS}}", aboutPs)
+      .replaceAll("{{SCREENSHOTS}}", screenshotsHtml)
+      .replaceAll("{{EPISODE_LIST}}", episodeListHtml)
+      .replaceAll("{{EPISODES_JS}}", episodesJs)
+      .replaceAll("{{RELATED_SHOWS}}", relatedHtml);
+
+    setGenerated(out);
+    setTab("output");
+  }
+
+  function copyOutput() {
+    navigator.clipboard.writeText(generated).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
+
+  function downloadOutput() {
+    const blob = new Blob([generated], { type: "text/html" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (form.showTitle.toLowerCase().replace(/\s+/g, "-") || "show") + ".html";
+    a.click();
+  }
+
+  const tabs = ["basic","media","episodes","screenshots","about","related","output"];
+  const tabLabels = { basic:"📺 Basic Info", media:"🎬 Media IDs", episodes:"🎞 Episodes", screenshots:"🖼 Screenshots", about:"📝 About", related:"🔗 Related", output:"✅ Output" };
+
+  const inp = "background:#1a1a2e;border:1px solid #333;color:#e8e8f0;padding:8px 12px;border-radius:6px;width:100%;font-size:13px;font-family:monospace;outline:none;box-sizing:border-box;";
+  const lbl = "display:block;color:#aaa;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px;";
+  const fieldWrap = "margin-bottom:18px;";
+  const sectionHead = "color:#7c6af7;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;margin:24px 0 14px;padding-bottom:6px;border-bottom:1px solid #2a2a3e;";
+
+  return (
+    <div style={{background:"#0d0d1a",minHeight:"100vh",fontFamily:"'Segoe UI',sans-serif",color:"#e8e8f0",display:"flex",flexDirection:"column"}}>
+      {/* Header */}
+      <div style={{background:"linear-gradient(135deg,#1a0a3e,#0d1a3e)",padding:"20px 32px",borderBottom:"1px solid #2a2a4e",display:"flex",alignItems:"center",gap:"16px"}}>
+        <div style={{fontSize:"22px",fontWeight:900,letterSpacing:"-.02em",color:"#fff"}}>
+          NET<span style={{color:"#7c6af7"}}>INIMA</span>
+        </div>
+        <div style={{width:"1px",height:"28px",background:"#333"}}/>
+        <div style={{fontSize:"13px",color:"#888"}}>Show Page Template Filler</div>
+      </div>
+
+      {/* Tab Bar */}
+      <div style={{display:"flex",gap:"2px",padding:"12px 24px 0",background:"#10101f",borderBottom:"1px solid #222",overflowX:"auto"}}>
+        {tabs.map(t => (
+          <button key={t} onClick={() => setTab(t)} style={{
+            background: tab===t ? "#7c6af7" : "transparent",
+            color: tab===t ? "#fff" : "#888",
+            border:"none",cursor:"pointer",padding:"8px 16px",borderRadius:"6px 6px 0 0",
+            fontSize:"12px",fontWeight:700,letterSpacing:".04em",whiteSpace:"nowrap",
+            transition:"all .15s"
+          }}>{tabLabels[t]}</button>
+        ))}
+      </div>
+
+      <div style={{flex:1,padding:"28px 32px",maxWidth:"760px",width:"100%",margin:"0 auto",boxSizing:"border-box"}}>
+
+        {tab === "basic" && (
+          <div>
+            <div style={sectionHead}>Show Details</div>
+            {[["showTitle","Show Title","e.g. The Last Overworld"],["creator","Creator / Studio","e.g. PixelForge Studios"],["year","Year","e.g. 2024"],["seasons","Seasons","e.g. 2 Seasons"],["views","Views","e.g. 1.5M"],["rating","Rating (numeric)","e.g. 9.0"],["runtime","Avg Runtime","e.g. 20 min avg"]].map(([k,label,ph])=>(
+              <div key={k} style={fieldWrap}>
+                <label style={lbl}>{label}</label>
+                <input style={inp} placeholder={ph} value={form[k]} onChange={e=>set(k,e.target.value)} />
+              </div>
+            ))}
+            <div style={fieldWrap}>
+              <label style={lbl}>Star Rating</label>
+              <select style={inp} value={form.stars} onChange={e=>set("stars",e.target.value)}>
+                {STAR_OPTIONS.map(s=><option key={s} value={s}>{s} ({s.length} stars)</option>)}
+              </select>
+            </div>
+            <div style={fieldWrap}>
+              <label style={lbl}>Genres (comma-separated)</label>
+              <input style={inp} placeholder="e.g. Adventure, Drama, Fantasy" value={form.genres} onChange={e=>set("genres",e.target.value)} />
+            </div>
+            <div style={fieldWrap}>
+              <label style={lbl}>Short Description (hero banner, 1–2 sentences)</label>
+              <textarea style={{...inp,height:"80px",resize:"vertical"}} placeholder="A gripping tale of survival..." value={form.shortDesc} onChange={e=>set("shortDesc",e.target.value)} />
+            </div>
+          </div>
+        )}
+
+        {tab === "media" && (
+          <div>
+            <div style={sectionHead}>YouTube Video IDs</div>
+            <div style={{background:"#1a1a2e",border:"1px solid #2a2a4e",borderRadius:"8px",padding:"12px 16px",marginBottom:"20px",fontSize:"12px",color:"#888",lineHeight:1.6}}>
+              💡 A YouTube video ID is the part after <code style={{color:"#7c6af7"}}>?v=</code> in the URL.<br/>
+              e.g. <code style={{color:"#aaa"}}>youtube.com/watch?v=<span style={{color:"#7c6af7"}}>dQw4w9WgXcQ</span></code>
+            </div>
+            {[["heroVideoId","Hero Banner Video ID","Used for the large background thumbnail"],["trailerVideoId","Trailer Video ID","Shown in trailer section & opened in lightbox"]].map(([k,label,desc])=>(
+              <div key={k} style={fieldWrap}>
+                <label style={lbl}>{label}</label>
+                <div style={{fontSize:"11px",color:"#666",marginBottom:"6px"}}>{desc}</div>
+                <input style={inp} placeholder="e.g. dQw4w9WgXcQ" value={form[k]} onChange={e=>set(k,e.target.value)} />
+              </div>
+            ))}
+            <div style={sectionHead}>Hero Fallback Theme</div>
+            <div style={fieldWrap}>
+              <label style={lbl}>Fallback Background (if thumbnail fails)</label>
+              <select style={inp} value={form.fallbackTheme} onChange={e=>set("fallbackTheme",e.target.value)}>
+                {FALLBACK_THEMES.map(t=><option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"16px"}}>
+              {[["emoji1","Left Emoji","⚔️"],["emoji2","Right Emoji","🎬"]].map(([k,label,ph])=>(
+                <div key={k} style={fieldWrap}>
+                  <label style={lbl}>{label}</label>
+                  <input style={{...inp,fontSize:"24px",textAlign:"center"}} placeholder={ph} value={form[k]} onChange={e=>set(k,e.target.value)} />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === "episodes" && (
+          <div>
+            <div style={sectionHead}>Episodes</div>
+            {form.episodes.map((ep, i) => (
+              <div key={i} style={{background:"#1a1a2e",border:"1px solid #2a2a3e",borderRadius:"8px",padding:"16px",marginBottom:"12px"}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"12px"}}>
+                  <div style={{fontSize:"12px",fontWeight:800,color:"#7c6af7",letterSpacing:".06em"}}>EPISODE {i+1}</div>
+                  {form.episodes.length > 1 && (
+                    <button onClick={()=>setForm(f=>({...f,episodes:f.episodes.filter((_,j)=>j!==i)}))}
+                      style={{background:"#3a1a1a",border:"1px solid #5a2a2a",color:"#f77",padding:"4px 10px",borderRadius:"4px",cursor:"pointer",fontSize:"11px"}}>
+                      Remove
+                    </button>
+                  )}
+                </div>
+                <div style={{display:"grid",gridTemplateColumns:"1fr auto 1fr",gap:"12px",alignItems:"end"}}>
+                  <div>
+                    <label style={lbl}>Title</label>
+                    <input style={inp} placeholder={`Episode ${i+1} Title`} value={ep.title} onChange={e=>setEp(i,"title",e.target.value)} />
+                  </div>
+                  <div style={{width:"80px"}}>
+                    <label style={lbl}>Duration</label>
+                    <input style={inp} placeholder="18:32" value={ep.dur} onChange={e=>setEp(i,"dur",e.target.value)} />
+                  </div>
+                  <div>
+                    <label style={lbl}>YouTube Video ID</label>
+                    <input style={inp} placeholder="dQw4w9WgXcQ" value={ep.yt} onC
